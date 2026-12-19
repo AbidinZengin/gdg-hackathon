@@ -25,6 +25,7 @@ services:
     environment:
       DB_HOST: mysql
       STORAGE_DIR: /app/data
+      APP_AGENT_URL: http://agent:8001
     volumes:
       - app_data:/app/data   # yuklenen PDF'ler ve sayfa goruntuleri
     depends_on:
@@ -32,6 +33,18 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"   # sadece sunucunun kendisinden; disariya nginx acar
+
+  agent:
+    build:
+      context: .
+      dockerfile: ./agent/Dockerfile
+    restart: always
+    env_file: .env
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8080
+      LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+    ports:
+      - "127.0.0.1:8001:8001"   # sadece dahili erisim; disariya kapali
 
   nginx:
     image: nginx:1.27-alpine

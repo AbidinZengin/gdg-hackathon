@@ -29,6 +29,9 @@ app:
   agent:
     # true: AI paketi hazir olana kadar MockAgentOrchestrator calisir. Canlida false olmali.
     mock: true
+    url: ${APP_AGENT_URL:http://localhost:8001}
+    internal-token: ${APP_AGENT_INTERNAL_TOKEN:gdg-internal-agent-bridge}
+    timeout-seconds: ${APP_AGENT_TIMEOUT_SECONDS:90}
   cors:
     allowed-origins: http://localhost:5173
   review:
