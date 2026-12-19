@@ -137,9 +137,11 @@ export function SettingsModal({
     if (!activeStrokeRef.current) return;
     const pt = getPadPoint(e);
     activeStrokeRef.current.push(pt);
+    // Kopyayı şimdi al: React güncellemeyi sonra çalıştırdığında kalem kalkmış ve ref null olmuş olabilir
+    const current = [...activeStrokeRef.current];
     setStrokes((prev) => {
       const next = [...prev];
-      next[next.length - 1] = [...activeStrokeRef.current!];
+      next[next.length - 1] = current;
       return next;
     });
   };
