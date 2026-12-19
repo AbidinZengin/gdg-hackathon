@@ -1,0 +1,31 @@
+# Gizli bilgiler - ASLA commit etme
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Bağımlılıklar / build
+node_modules/
+dist/
+build/
+.next/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Veritabanı / yerel veri
+*.sqlite
+*.sqlite3
+*.db
+data/
+pgdata/
+
+# Log ve geçici dosyalar
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
