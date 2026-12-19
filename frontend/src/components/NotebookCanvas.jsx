@@ -1,7 +1,7 @@
 import React, { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, forwardRef } from "react";
 import { flushSync } from "react-dom";
 import { Minus, Plus } from "lucide-react";
-import { cutPoints, isInk, LINE_H, lineOf, newId, PAGE_H, PAGE_W } from "../drawings";
+import { cutPoints, enclosedIds, isInk, LINE_H, lineOf, newId, PAGE_H, PAGE_W } from "../drawings";
 import { DARK, drawStroke, isVisible, WHITE } from "../strokes";
 import { colors } from "../theme";
 import { ERASER_SIZES, HIGHLIGHTS } from "../toolPrefs";
@@ -47,6 +47,23 @@ function trailPaint(ctx, trail, now) {
     ctx.lineTo(trail[i].x, trail[i].y);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+// Kement silgisinin çemberi; uçları arasındaki açıklık da kapalı görünür
+function loopPaint(ctx, loop, color, scale) {
+  ctx.save();
+  ctx.beginPath();
+  loop.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.globalAlpha = 0.14;
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2 / scale;
+  ctx.setLineDash([7 / scale, 5 / scale]);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -118,7 +135,7 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
   const zoomJobRef = useRef(null); // sıradaki karede uygulanacak { zoom, anchor }
   const pinchRef = useRef(null); // { distance, zoom, anchor }
   const activeStrokeRef = useRef(null);
-  const eraseRef = useRef(null); // silgi sürüklenirken { mode, r, last, parts: kimlik -> kalan parçalar }
+  const eraseRef = useRef(null); // silgi sürüklenirken { mode, r, last, parts: kimlik -> kalan parçalar, loop }
   const trailRef = useRef([]);
   const touchesRef = useRef(new Map());
   const panningRef = useRef(false);
@@ -127,7 +144,7 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
   const [tool, setTool] = useState("pen"); // pen | highlighter | eraser | text
   const [pen, setPen] = useState({ color: 0, width: 3 }); // color: paletteki sıra
   const [highlight, setHighlight] = useState({ color: 0, width: 22 });
-  const [eraserMode, setEraserMode] = useState("area"); // area | stroke
+  const [eraserMode, setEraserMode] = useState("area"); // area | stroke | lasso
   const [eraserSize, setEraserSize] = useState(ERASER_SIZES[1]);
   const [draft, setDraft] = useState(null); // henüz yazılmamış yeni metin kutusu
   const [view, setView] = useState({ w: PAGE_W, h: 520 });
@@ -202,7 +219,7 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
       if (!isVisible(data.points, data.width || 3, area)) continue;
       const left = erase?.parts.get(id);
       if (!left) drawStroke(ctx, type, data, surface);
-      else if (erase.mode === "stroke") drawStroke(ctx, type, data, surface, { fade: ERASED_FADE });
+      else if (erase.mode !== "area") drawStroke(ctx, type, data, surface, { fade: ERASED_FADE });
       else for (const points of left) drawStroke(ctx, type, data, surface, { points });
     }
   };
@@ -221,6 +238,8 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
     applyView(ctx);
     const active = activeStrokeRef.current;
     if (active) drawStroke(ctx, active.type, active.data, surface, { live: true });
+    const loop = eraseRef.current?.loop;
+    if (loop) loopPaint(ctx, loop, surface === WHITE ? colors.sheet.ghost : colors.accent, scale);
     if (trailRef.current.length) {
       const now = performance.now();
       trailRef.current = trailRef.current.filter((p) => now - p.at < TRAIL_MS);
@@ -454,6 +473,11 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
     }
     if (loading || isOffPage(e)) return;
     const pt = pointMapper()(e);
+    if (tool === "eraser" && eraserMode === "lasso") {
+      eraseRef.current = { mode: "lasso", last: pt, parts: new Map(), loop: [pt] };
+      moveCursor(e);
+      return;
+    }
     if (tool === "eraser") {
       const area = eraserMode === "area";
       eraseRef.current = {
@@ -513,6 +537,15 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
     else if (erase.trail) schedule("stroke");
   };
 
+  // Çember büyüdükçe içinde kalanlar silikleşir; silme parmak kalkınca
+  const updateLoop = () => {
+    const erase = eraseRef.current;
+    const ids = enclosedIds([...strokes, ...texts], erase.loop);
+    const same = ids.length === erase.parts.size && ids.every((id) => erase.parts.has(id));
+    erase.parts = new Map(ids.map((id) => [id, []]));
+    schedule(same ? "stroke" : "page");
+  };
+
   const handlePointerMove = (e) => {
     moveCursor(e);
     const touch = touchesRef.current.get(e.pointerId);
@@ -535,9 +568,13 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
       const before = points ? points[points.length - 1] : eraseRef.current.last;
       if (Math.hypot(pt[0] - before[0], pt[1] - before[1]) < MIN_STEP) continue;
       if (points) points.push([...pt, pressureOf(sample)]);
-      else eraseTo(pt);
+      else if (eraseRef.current.loop) {
+        eraseRef.current.loop.push(pt);
+        eraseRef.current.last = pt;
+      } else eraseTo(pt);
     }
     if (points) schedule("stroke");
+    else if (eraseRef.current.loop) updateLoop();
   };
 
   const handlePointerUp = (e) => {
@@ -552,8 +589,9 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
       }
     }
     if (eraseRef.current) {
-      const { parts } = eraseRef.current;
+      const { parts, loop } = eraseRef.current;
       eraseRef.current = null;
+      if (loop && e.type === "pointercancel") parts.clear(); // yarım kalan çember bir şey silmesin
       // Alan silgisi: çizgi silinir, kalan parçaları yeni çizgi olarak eklenir
       const rest = strokes.flatMap(({ id, type, data }) =>
         (parts.get(id) || []).map((points) => ({ type, data: { ...data, points } }))
@@ -591,7 +629,7 @@ const NotebookCanvas = forwardRef(function NotebookCanvas(
     // Zemin renginde ince çerçeve: imleç, aynı renkli bir çizginin üstünde de seçilsin
     const halo = `0 0 0 1px ${surface === WHITE ? colors.sheet.DEFAULT : colors.paper.DEFAULT}`;
     if (tool === "eraser") {
-      const d = (eraserMode === "area" ? eraserSize : STROKE_ERASER) * scale;
+      const d = eraserMode === "lasso" ? 8 : (eraserMode === "area" ? eraserSize : STROKE_ERASER) * scale;
       const line = surface === WHITE ? colors.sheet.number : colors.ink.soft;
       return { width: d, height: d, border: `1.5px solid ${line}`, boxShadow: halo };
     }

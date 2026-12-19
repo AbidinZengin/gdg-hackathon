@@ -299,13 +299,14 @@ export default function NotebookToolbar({
               {[
                 ["area", "Area", "Erases where you drag"],
                 ["stroke", "Stroke", "Erases the whole stroke you touch"],
+                ["lasso", "Lasso", "Circle anything to erase it"],
               ].map(([id, label, hint]) => (
                 <button
                   key={id}
                   onClick={() => setEraserMode(id)}
                   aria-pressed={eraserMode === id}
                   title={hint}
-                  className={`h-9 px-5 rounded-lg text-[13px] transition ${
+                  className={`h-9 px-3 sm:px-5 rounded-lg text-[13px] transition ${
                     eraserMode === id ? "bg-selected font-semibold" : "text-ink-soft hover:text-ink"
                   }`}
                 >

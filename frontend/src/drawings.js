@@ -95,6 +95,52 @@ export function boundsOf(points) {
   return box;
 }
 
+function insideLoop([x, y], loop) {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const [xi, yi] = loop[i];
+    const [xj, yj] = loop[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+const LOOP_SAMPLES = 24;
+const LOOP_SHARE = 0.6; // biraz taşan çizgi de çemberin içinde sayılır
+
+// Çizimi temsil eden noktalar: çizgide eşit aralıklı, metinde satırların ortası boyunca
+function samplePoints(item) {
+  if (isInk(item)) {
+    const { points } = item.data;
+    const n = Math.min(LOOP_SAMPLES, points.length);
+    return Array.from({ length: n }, (_, i) => points[n > 1 ? Math.round((i * (points.length - 1)) / (n - 1)) : 0]);
+  }
+  const { x, y, text, fontSize = 24 } = item.data;
+  return text.split("\n").flatMap((line, i) => {
+    const w = Math.min(item.data.width, line.trimEnd().length * fontSize * 0.5);
+    return w ? [0, 0.25, 0.5, 0.75, 1].map((t) => [x + 8 + w * t, y + (i + 0.5) * LINE_H]) : [];
+  });
+}
+
+// Çizilen çemberin (uçları düz çizgiyle kapanır) içinde kalan çizimlerin kimlikleri
+export function enclosedIds(items, loop) {
+  if (loop.length < 3) return [];
+  const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  for (const [x, y] of loop) {
+    box.x0 = Math.min(box.x0, x);
+    box.x1 = Math.max(box.x1, x);
+    box.y0 = Math.min(box.y0, y);
+    box.y1 = Math.max(box.y1, y);
+  }
+  const hit = (p) => p[0] >= box.x0 && p[0] <= box.x1 && p[1] >= box.y0 && p[1] <= box.y1 && insideLoop(p, loop);
+  return items
+    .filter((item) => {
+      const points = samplePoints(item);
+      return points.length > 0 && points.filter(hit).length >= points.length * LOOP_SHARE;
+    })
+    .map((item) => item.id);
+}
+
 // p noktasının [a, b] parçasına uzaklığı
 function segmentDistance(p, a, b) {
   const dx = b[0] - a[0];
