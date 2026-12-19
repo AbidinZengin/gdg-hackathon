@@ -138,9 +138,10 @@ export function NoteCanvas({
       ) {
         return;
       }
-      const suggestion = page.annotations.find(
-        (a) => a.type === 'SUGGESTION' && a.status === 'VISIBLE'
-      );
+      // Kağıtta görünen öneriyle aynı: en son gelen görünür öneri
+      const suggestion = [...page.annotations]
+        .reverse()
+        .find((a) => a.type === 'SUGGESTION' && a.status === 'VISIBLE');
       if (suggestion) {
         e.preventDefault();
         onAcceptAnnotation(suggestion);
@@ -484,7 +485,8 @@ export function NoteCanvas({
         </svg>
 
         {/* Live suggestion preview on paper */}
-        {page.annotations.filter(a=>a.type==='SUGGESTION'&&a.status==='VISIBLE').map(a=>{
+        {/* Aynı anda tek öneri çizilir (en sonuncusu); eskiler sağ sütunda kalır. Üst üste binmeyi önler. */}
+        {[...page.annotations].reverse().filter(a=>a.type==='SUGGESTION'&&a.status==='VISIBLE').slice(0,1).map(a=>{
           const pos=suggestionPosition(page,a);
           const size=24*scaledWidth/PAGE_GEOMETRY.WIDTH;
           return <div key={a.id} className="pointer-events-none absolute text-zinc-500 opacity-60" style={{left:`${pos.x/PAGE_GEOMETRY.WIDTH*100}%`,top:`${pos.y/PAGE_GEOMETRY.HEIGHT*100}%`,width:`${pos.width/PAGE_GEOMETRY.WIDTH*100}%`,fontSize:size}}><PersonalText text={a.text} glyphs={glyphs} size={size}/></div>;
