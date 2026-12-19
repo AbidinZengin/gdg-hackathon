@@ -176,6 +176,9 @@ export function SettingsModal({
         setSampleNo(sampleNo === 1 ? 2 : 1);
       }
       setTimeout(() => setSavedNotice(null), 2400);
+    } catch {
+      setSavedNotice('Could not save calibration. Please try again.');
+      setTimeout(() => setSavedNotice(null), 3200);
     } finally {
       setSaving(false);
     }

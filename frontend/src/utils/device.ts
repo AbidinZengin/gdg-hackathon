@@ -1,3 +1,4 @@
+import { uuid } from './uuid';
 import type { PaperDisplaySettings, ToolSettings } from '../api/types';
 
 const DEVICE_ID_KEY = 'nota:deviceId';
@@ -67,7 +68,7 @@ export function getOrCreateDeviceId(): string {
   try {
     const existing = localStorage.getItem(DEVICE_ID_KEY);
     if (existing) return existing;
-    const id = `web-${crypto.randomUUID().slice(0, 8)}`;
+    const id = `web-${uuid().slice(0, 8)}`;
     localStorage.setItem(DEVICE_ID_KEY, id);
     return id;
   } catch {

@@ -315,6 +315,9 @@ export function NotebookWorkspace({
             toolSettings={toolSettings}
             paperSettings={paperSettings}
             zoom={zoom}
+            onZoomChange={(z) =>
+              setZoom(Math.min(1.5, Math.max(0.65, Math.round(z * 100) / 100)))
+            }
             useCaveatFont={useCaveatFont}
             onEmitDrawing={onEmitDrawing}
             onAcceptAnnotation={onAcceptAnnotation}

@@ -1,3 +1,4 @@
+import { uuid } from '../utils/uuid';
 import { yToLine } from '../config/brand';
 import type { NotaApi } from './client';
 import {
@@ -595,7 +596,7 @@ class MockNotebookStore implements NotaApi {
 
   async runAgent(body: { userId: number; pageId: number; mode: 'CHECK' | 'CONTINUE' | 'SOLVE' }) {
     await this.wait(60);
-    const runId = crypto.randomUUID();
+    const runId = uuid();
     const page = this.pages.find((p) => p.id === body.pageId);
     if (!page) throw new ApiError(404, 'Sayfa bulunamadı');
 

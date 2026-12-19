@@ -24,7 +24,7 @@ interface UserCallbacks {
 
 class RealtimeManager {
   private client: Client | null = null;
-  private mode: ConnectionMode = 'mock';
+  private mode: ConnectionMode | null = null;
   private status: WsStatus = 'disconnected';
   private statusListeners = new Set<(status: WsStatus) => void>();
 
@@ -115,6 +115,7 @@ class RealtimeManager {
       void this.client.deactivate();
       this.client = null;
     }
+    this.mode = null;
     this.setStatus('disconnected');
   }
 

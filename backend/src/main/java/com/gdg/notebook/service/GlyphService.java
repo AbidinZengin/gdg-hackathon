@@ -33,6 +33,9 @@ public class GlyphService {
     @Transactional
     public List<GlyphDto> save(long userId, SaveGlyphsRequest req) {
         User user = userService.find(userId);
+        if (req.glyphs().isEmpty() && !req.complete()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kaydedilecek ornek yok");
+        }
         for (GlyphDto g : req.glyphs()) {
             if (g.ch() == null || g.ch().isEmpty() || g.sampleNo() < 1 || g.sampleNo() > 2 || g.data() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Gecersiz glyph: " + g.ch());

@@ -1,3 +1,4 @@
+import { uuid } from './utils/uuid';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { bootstrapSession, getApi, setConnectionMode } from './api/service';
@@ -122,7 +123,7 @@ export default function App() {
   activeNotebookIdRef.current = activeNotebookId;
 
   const pushToast = useCallback((message: string, tone: ToastItem['tone'] = 'info') => {
-    const id = crypto.randomUUID();
+    const id = uuid();
     setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -418,16 +419,14 @@ export default function App() {
   const handleEmitDrawing = useCallback(
     (msg: DrawingMessage, recordUndo: boolean) => {
       if (!activePage) return;
-      if (connectionMode === 'live') {
-        applyDrawingToState(msg);
-      }
+      applyDrawingToState(msg);
       realtime.publishDrawing(activePage.id, msg);
       if (recordUndo && (msg.op === 'ADD' || msg.op === 'DELETE')) {
         setUndoStack((prev) => [...prev, { kind: msg.op as 'ADD' | 'DELETE', id: msg.id }]);
         setRedoStack([]);
       }
     },
-    [activePage, connectionMode, applyDrawingToState]
+    [activePage, applyDrawingToState]
   );
 
   const handleUndo = useCallback(() => {
@@ -436,9 +435,9 @@ export default function App() {
     setUndoStack((prev) => prev.slice(0, -1));
     setRedoStack((prev) => [...prev, last]);
     const reverseOp = last.kind === 'ADD' ? 'DELETE' : 'RESTORE';
-    if (connectionMode === 'live') applyDrawingToState({ op: reverseOp, id: last.id });
+    applyDrawingToState({ op: reverseOp, id: last.id });
     realtime.publishDrawing(activePage.id, { op: reverseOp, id: last.id });
-  }, [activePage, undoStack, connectionMode, applyDrawingToState]);
+  }, [activePage, undoStack, applyDrawingToState]);
 
   const handleRedo = useCallback(() => {
     if (!activePage || redoStack.length === 0) return;
@@ -446,9 +445,9 @@ export default function App() {
     setRedoStack((prev) => prev.slice(0, -1));
     setUndoStack((prev) => [...prev, entry]);
     const op = entry.kind === 'ADD' ? 'RESTORE' : 'DELETE';
-    if (connectionMode === 'live') applyDrawingToState({ op, id: entry.id });
+    applyDrawingToState({ op, id: entry.id });
     realtime.publishDrawing(activePage.id, { op, id: entry.id });
-  }, [activePage, redoStack, connectionMode, applyDrawingToState]);
+  }, [activePage, redoStack, applyDrawingToState]);
 
   // Folder & Notebook CRUD
   const openCreateFolder = (parentId: number | null) => {

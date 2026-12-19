@@ -1,3 +1,4 @@
+import { uuid } from '../utils/uuid';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { lineToY, PAGE_GEOMETRY, yToLine } from '../config/brand';
@@ -23,6 +24,8 @@ interface NoteCanvasProps {
   toolSettings: ToolSettings;
   paperSettings: PaperDisplaySettings;
   zoom: number;
+  /** İki parmakla yakınlaştırma (tablet/telefon). Sınırları çağıran taraf uygular. */
+  onZoomChange?: (zoom: number) => void;
   useCaveatFont: boolean;
   onEmitDrawing: (msg: DrawingMessage, recordUndo: boolean) => void;
   onAcceptAnnotation: (ann: AnnotationDto) => void;
@@ -92,12 +95,17 @@ export function NoteCanvas({
   toolSettings,
   paperSettings,
   zoom,
+  onZoomChange,
   useCaveatFont,
   onEmitDrawing,
   onAcceptAnnotation,
   onDismissAnnotation,
 }: NoteCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  // Ekrana değen parmaklar (sadece dokunma; kalem ve fare sayılmaz)
+  const touchPointsRef = useRef(new Map<number, { x: number; y: number }>());
+  // İki parmak hareketi sürerken: başlangıç mesafesi ve o anki zoom
+  const pinchRef = useRef<{ startDist: number; startZoom: number } | null>(null);
   const [activePoints, setActivePoints] = useState<StrokePoint[] | null>(null);
   const activePointsRef = useRef<StrokePoint[] | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -173,20 +181,51 @@ export function NoteCanvas({
     }
   };
 
+  const touchDistance = (): number => {
+    const [a, b] = Array.from(touchPointsRef.current.values());
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+  };
+
+  /** Parmak kalkınca: listeden çıkar; iki parmak hareketi bittiyse kapat. */
+  const releaseTouch = (e: React.PointerEvent<HTMLDivElement>): boolean => {
+    if (e.pointerType !== 'touch') return false;
+    touchPointsRef.current.delete(e.pointerId);
+    if (pinchRef.current) {
+      if (touchPointsRef.current.size < 2) pinchRef.current = null;
+      return true; // iki parmak hareketinin parçasıydı, çizim yok
+    }
+    return false;
+  };
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.target instanceof HTMLElement && e.target.closest('[data-canvas-ui="true"]')) {
       return;
     }
 
+    if (e.pointerType === 'touch') {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (touchPointsRef.current.size >= 2) {
+        // İkinci parmak geldi: başlamış çizgi/silgi iptal, yakınlaştırma başlar
+        activePointsRef.current = null;
+        setActivePoints(null);
+        erasingRef.current = false;
+        pinchRef.current = { startDist: touchDistance(), startZoom: zoom };
+        return;
+      }
+    }
+    if (pinchRef.current) return;
+
     const pt = toLogicalPoint(e.clientX, e.clientY, e.pressure);
 
     if (toolSettings.tool === 'TEXT') {
-      const newId = crypto.randomUUID();
+      // Tarayıcının tıklamayla odağı geri almasını engelle; yoksa yeni kutu boş sayılıp hemen silinir
+      e.preventDefault();
+      const newId = uuid();
       const data: TextDrawingData = {
         x: Math.min(PAGE_GEOMETRY.WIDTH - 340, Math.max(56, pt[0])),
         y: lineToY(yToLine(pt[1])) + 4,
         width: 380,
-        text: 'Yeni not...',
+        text: 'New note...',
         fontSize: toolSettings.fontSize,
         color: toolSettings.color,
       };
@@ -210,6 +249,17 @@ export function NoteCanvas({
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'touch' && touchPointsRef.current.has(e.pointerId)) {
+      touchPointsRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchRef.current) {
+      const dist = touchDistance();
+      if (dist > 0 && pinchRef.current.startDist > 0 && onZoomChange) {
+        onZoomChange(pinchRef.current.startZoom * (dist / pinchRef.current.startDist));
+      }
+      return;
+    }
+
     const pt = toLogicalPoint(e.clientX, e.clientY, e.pressure);
 
     if (toolSettings.tool === 'ERASER' && erasingRef.current) {
@@ -236,7 +286,7 @@ export function NoteCanvas({
     onEmitDrawing(
       {
         op: 'ADD',
-        id: crypto.randomUUID(),
+        id: uuid(),
         type: isHighlighter ? 'HIGHLIGHTER' : 'PEN',
         deviceId,
         data: {
@@ -301,8 +351,12 @@ export function NoteCanvas({
         ref={containerRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={finishStroke}
-        onPointerCancel={finishStroke}
+        onPointerUp={(e) => {
+          if (!releaseTouch(e)) finishStroke();
+        }}
+        onPointerCancel={(e) => {
+          if (!releaseTouch(e)) finishStroke();
+        }}
         className={`relative shrink-0 overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.65)] ring-1 ring-white/15 select-none touch-none ${cursorClass}`}
         style={{ width: `${scaledWidth}px`, height: `${scaledHeight}px` }}
       >
