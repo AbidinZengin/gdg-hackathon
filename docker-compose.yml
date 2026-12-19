@@ -24,6 +24,9 @@ services:
     env_file: .env
     environment:
       DB_HOST: mysql
+      STORAGE_DIR: /app/data
+    volumes:
+      - app_data:/app/data   # yuklenen PDF'ler ve sayfa goruntuleri
     depends_on:
       mysql:
         condition: service_healthy
@@ -32,3 +35,4 @@ services:
 
 volumes:
   mysql_data:
+  app_data:

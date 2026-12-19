@@ -2,22 +2,27 @@ package com.gdg.notebook.agent;
 
 import java.util.List;
 
-/** Frontend'e /topic/room/{roomId}/result uzerinden giden sonuc. TEAM_PLAN 4.5 ile birebir. */
+/**
+ * Orkestratorun sonucu. Backend bunu kaydeder: reading -> Page.reading,
+ * items/suggestion/steps -> Annotation. Frontend'e /topic/page/{pageId}/result ile gider.
+ */
 public record AgentResult(
         String runId,
         AgentMode mode,
+        List<ReadingLine> reading,
         List<FeedbackItem> items,
         Suggestion suggestion,
         List<SolutionStep> steps
 ) {
     public enum FeedbackType { ERROR, MISSING, EXTRA, ALTERNATIVE }
 
-    public record FeedbackItem(FeedbackType type, Integer line, String text, MemoryRef memoryRef) {}
+    /** confidence 0..1. Dusuk guvenli satirlara hata yazilmaz. */
+    public record ReadingLine(int line, String text, String latex, double confidence) {}
 
-    /** kind: MISTAKE veya CHEATSHEET; count: hata kacinci kez yapildi. */
-    public record MemoryRef(String kind, Long id, Integer count) {}
+    /** mistakeId: ERROR/MISSING ise MemoryPort.logMistake'ten donen kayit. */
+    public record FeedbackItem(FeedbackType type, int line, String text, String latex, Long mistakeId) {}
 
-    public record Suggestion(String text, String latex) {}
+    public record Suggestion(int line, String text, String latex) {}
 
-    public record SolutionStep(int index, String latex, String reason) {}
+    public record SolutionStep(int index, int line, String latex, String reason) {}
 }

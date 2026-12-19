@@ -6,5 +6,5 @@ public interface AgentOrchestrator {
     AgentResult run(AgentRequest request, TraceSink trace);
 
     /** Zamani gelen bir hatadan yeni bir tekrar sorusu uretir. */
-    String makeReviewQuestion(MemoryHit mistake, TraceSink trace);
+    String makeReviewQuestion(long userId, MemoryHit mistake, TraceSink trace);
 }

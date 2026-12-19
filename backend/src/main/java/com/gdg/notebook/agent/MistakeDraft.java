@@ -1,9 +1,9 @@
 package com.gdg.notebook.agent;
 
-import com.gdg.notebook.persistence.entity.MistakeKind;
+import com.gdg.notebook.entity.MistakeKind;
 
 /**
  * concept: kisa ve tekrar eden etiket (ayni hata ayni concept ile gelmeli ki count artsin).
- * assisted: SOLVE moduyla mi tamamlandi.
+ * weight: agent'in verdigi 1-3 onem degeri (en son verilen gecerli olur).
  */
-public record MistakeDraft(MistakeKind kind, String concept, String rootCause, boolean foundational, boolean assisted) {}
+public record MistakeDraft(MistakeKind kind, String concept, String rootCause, int weight) {}

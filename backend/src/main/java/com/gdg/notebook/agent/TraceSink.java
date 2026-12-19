@@ -4,9 +4,9 @@ package com.gdg.notebook.agent;
 @FunctionalInterface
 public interface TraceSink {
 
-    void emit(String runId, String tool, long durationMs, String summary, boolean ok);
+    void emit(String tool, long durationMs, String summary, boolean ok);
 
-    default void ok(String runId, String tool, long durationMs, String summary) {
-        emit(runId, tool, durationMs, summary, true);
+    default void ok(String tool, long durationMs, String summary) {
+        emit(tool, durationMs, summary, true);
     }
 }
