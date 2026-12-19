@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: notebook-backend
+  web:
+    resources:
+      static-locations: file:../nginx/html/,file:./nginx/html/,classpath:/static/
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:notebook}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
     username: ${DB_USER:notebook}
