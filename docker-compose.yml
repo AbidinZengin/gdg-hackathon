@@ -31,7 +31,18 @@ services:
       mysql:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"   # disariya nginx acar (frontend ile birlikte eklenecek)
+      - "127.0.0.1:8080:8080"   # sadece sunucunun kendisinden; disariya nginx acar
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"                 # disariya acik tek port
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/html:/usr/share/nginx/html:ro   # frontend build'i buraya konacak
 
 volumes:
   mysql_data:
