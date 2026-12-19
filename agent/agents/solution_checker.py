@@ -424,7 +424,6 @@ def run_solution_checker(
             max_tokens=llm.settings.max_tokens_orchestrator,
             tools=tools,
             tool_choice=tool_choice,
-            temperature=0.0,
         )
 
         assistant_blocks: list[dict[str, Any]] = []

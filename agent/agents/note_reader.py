@@ -162,7 +162,6 @@ def read_note_image(
             }
         ],
         max_tokens=llm.settings.max_tokens_reader,
-        temperature=0.0,
     )
 
     raw_text = extract_text_from_response(response)

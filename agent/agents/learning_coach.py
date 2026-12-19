@@ -50,7 +50,6 @@ def generate_review_question(
         system=REVIEW_QUESTION_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": prompt}],
         max_tokens=llm.settings.max_tokens_coach,
-        temperature=0.4,
     )
     question = extract_text_from_response(response).strip().strip('"').strip("'")
     duration_ms = int((time.perf_counter() - t0) * 1000)

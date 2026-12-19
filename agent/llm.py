@@ -138,14 +138,12 @@ class HaikuClient:
         max_tokens: int = 1536,
         tools: list[dict[str, Any]] | None = None,
         tool_choice: dict[str, Any] | None = None,
-        temperature: float = 0.0,
     ) -> Any:
         kwargs: dict[str, Any] = {
             "model": self.model,
             "max_tokens": max_tokens,
             "system": system,
             "messages": messages,
-            "temperature": temperature,
         }
         if tools:
             kwargs["tools"] = tools
