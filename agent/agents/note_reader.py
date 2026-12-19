@@ -33,24 +33,64 @@ KESIN KURALLAR:
 1. OGRENCININ COZUMUNU ASLA DUZELTME. Yanlis isaret, eksik turev, hatali aritmetik veya yarim satir varsa AYNEN yazildigi gibi aktar.
 2. Sol kenarda sanal satir numaralari (1, 2, 3, ...) gorunuyorsa her satiri tam olarak denk geldigi satir numarasiyla eslestir. Gorunmuyorsa yukaridan asagiya 1'den baslayarak sirala.
 3. Her satir icin `confidence` (0.0 ile 1.0 arasi) ver:
-   - 0.80 - 1.00: net ve kesin okuma
-   - 0.55 - 0.79: kismi belirsizlik (or. 2/z, x/y, us mu degil mi)
-   - 0.00 - 0.54: okunamayan veya karalanmis kisim — tahmin uydurma, `unreadable_spans` icine ekle.
+   - 0.65 - 1.00: yeterince net okuma; baglamla uyumluysa dogrudan devam et.
+   - 0.35 - 0.64: kismi belirsizlik; once sayfanin tamami, konu ve komsu satirlardan anlamlandir.
+   - 0.00 - 0.34: gercekten okunamayan veya karalanmis kisim; tahmin uydurma, `unreadable_spans` icine ekle.
+   - Teyit istemek varsayilan davranis degildir. Once butun sayfayi, komsu satirlari, dersin konusunu ve varsa kullanici profilini kullanarak kritik belirsizlikleri cozmeye calis. 0.35 ve uzerinde teyit isteme. 0.35 altinda da yalnizca sonucu ciddi sekilde etkileyecek ve baglamla cozulmeyen belirsizlikte `needs_clarification=true` yap ve gerekli teyidi iste. Baglamdan anlasilan (ornegin tarih notunda "World War II") veya incelemeyi etkilemeyen belirsizliklerde `needs_clarification=false` kullan. Sayfa basina soru sayisi siniri yoktur; ayni soruyu tekrarlama.
 4. Sadece matematik/formul iceren satirlarda `latex` alanini doldur; duz metinde `latex` null olabilir.
-5. SADECE asagidaki JSON semasina uygun, gecerli tek bir JSON nesnesi dondur; baska aciklama yazma:
-{
-  "lines": [
-    {"line": 1, "text": "d/dx sin(x^2)", "latex": "\\\\frac{d}{dx}\\\\sin(x^2)", "confidence": 0.95}
-  ],
-  "subject_guess": "Matematik - Turev",
-  "unreadable_spans": [
-    {"line": 3, "snippet": "?", "reason": "Karalanmis veya okunaksiz"}
-  ],
-  "overall_confidence": 0.9,
-  "needs_clarification": false,
-  "clarification_prompt": null
-}
+5. Okumayi `submit_note_reading` araciyla teslim et. Latex alaninda gercek LaTeX komutlarini kullan. JSON metnini elle yazma; arac parametrelerini doldur.
+6. Ogrenci bir cozum yontemi istiyorsa (or. L'Hopital kullan), bu talebi aynen metin olarak aktar. Soruyu kendin cozme.
 """
+
+
+# An explicit tool schema prevents raw JSON/LaTeX escaping errors in vision responses.
+SUBMIT_NOTE_READING = {
+    "name": "submit_note_reading",
+    "description": "Submit the exact notebook transcription, including formulas and requests.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "lines": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "line": {"type": "integer", "minimum": 1},
+                        "text": {"type": "string"},
+                        "latex": {"type": ["string", "null"]},
+                        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+                    },
+                    "required": ["line", "text", "confidence"],
+                },
+            },
+            "subject_guess": {"type": ["string", "null"]},
+            "unreadable_spans": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "line": {"type": "integer", "minimum": 1},
+                        "snippet": {"type": "string"},
+                        "reason": {"type": "string"},
+                    },
+                    "required": ["line", "snippet", "reason"],
+                },
+            },
+            "overall_confidence": {"type": "number", "minimum": 0, "maximum": 1},
+            "needs_clarification": {"type": "boolean"},
+            "clarification_prompt": {"type": ["string", "null"]},
+        },
+        "required": ["lines", "overall_confidence", "needs_clarification"],
+    },
+}
+
+
+def _parse_reading_response(response: Any) -> NoteReaderOutput:
+    for block in response.content:
+        if getattr(block, "type", None) == "tool_use" and getattr(block, "name", None) == "submit_note_reading":
+            return NoteReaderOutput.model_validate(block.input)
+    # Compatibility with providers or test doubles that return a JSON text block.
+    return NoteReaderOutput.model_validate(extract_json_object(extract_text_from_response(response)))
 
 
 def _merge_text_blocks(output: NoteReaderOutput, text_blocks: list[TextBlock]) -> NoteReaderOutput:
@@ -89,6 +129,7 @@ def read_note_image(
     text_blocks: list[TextBlock] | None = None,
     pdf_text: str | None = None,
     style_profile: dict[str, Any] | None = None,
+    glyphs: list[dict[str, Any]] | None = None,
 ) -> tuple[NoteReaderOutput, int, str]:
     """Run the Note Reader Agent on a page image + optional text blocks.
 
@@ -132,7 +173,7 @@ def read_note_image(
         raise
 
     context_parts: list[str] = [
-        "Bu defter sayfasindaki tum el yazisi satirlarini sirasiyla oku ve yalnizca istenen JSON nesnesini dondur."
+        "Bu defter sayfasindaki tum el yazisi satirlarini sirasiyla oku ve submit_note_reading aracini cagir."
     ]
     if blocks:
         formatted = "\n".join(f"- Satir {tb.line}: {tb.text}" for tb in blocks if tb.text.strip())
@@ -150,27 +191,53 @@ def read_note_image(
                 f"Ogrencinin bilinen el yazisi karisikliklari (ipucu): {json.dumps(confusions, ensure_ascii=False)}"
             )
 
-    response = llm.create_message(
-        system=NOTE_READER_SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    image_block,
-                    {"type": "text", "text": "\n\n".join(context_parts)},
-                ],
-            }
-        ],
-        max_tokens=llm.settings.max_tokens_reader,
-    )
+    reference_blocks = []
+    if glyphs:
+        from ..glyph_reference import glyph_reference
+        reference = glyph_reference(glyphs)
+        if reference:
+            png, labels = reference
+            try:
+                reference_blocks = [
+                    {"type": "text", "text": "Personal handwriting examples only (not notebook content). Cells are listed left to right, one row per line. Use them to disambiguate glyph shapes, not to infer missing words:\n" + labels},
+                    prepare_image_block(png, max_bytes=llm.settings.max_image_bytes),
+                ]
+            except ImageValidationError:
+                pass
 
-    raw_text = extract_text_from_response(response)
-    parsed_dict = extract_json_object(raw_text)
-    output = NoteReaderOutput.model_validate(parsed_dict)
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                image_block,
+                *reference_blocks,
+                {"type": "text", "text": "\n\n".join(context_parts)},
+            ],
+        }
+    ]
+    for attempt in range(2):
+        response = llm.create_message(
+            system=NOTE_READER_SYSTEM_PROMPT,
+            messages=messages,
+            max_tokens=llm.settings.max_tokens_reader,
+            tools=[SUBMIT_NOTE_READING],
+            tool_choice={"type": "tool", "name": "submit_note_reading"},
+        )
+        try:
+            output = _parse_reading_response(response)
+            break
+        except (ValueError, TypeError):
+            if attempt == 1:
+                raise
+            # Retry only malformed output, not transport or authentication errors.
+            messages[0]["content"].append({
+                "type": "text",
+                "text": "Onceki cikti gecersizdi. Tum satirlari gecerli arac parametreleri ile tekrar teslim et.",
+            })
     output = _merge_text_blocks(output, blocks)
 
-    # Enforce clarification flag if low-confidence lines or unreadable spans exist
-    low_conf_lines = [line for line in output.lines if line.confidence < 0.55]
+    # Track genuinely unreadable lines without interrupting an otherwise readable page.
+    low_conf_lines = [line for line in output.lines if line.confidence < 0.35]
     if low_conf_lines and not output.unreadable_spans:
         spans = [
             UncertainSpan(line=l.line, snippet=l.text[:60], reason="Dusuk okuma guveni")
@@ -179,9 +246,6 @@ def read_note_image(
         output = output.model_copy(
             update={
                 "unreadable_spans": spans,
-                "needs_clarification": True,
-                "clarification_prompt": output.clarification_prompt
-                or "Bazi satirlar net okunamadi; kontrol icin ilgili satiri netlestirebilir misin?",
             }
         )
 

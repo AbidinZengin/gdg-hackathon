@@ -34,7 +34,7 @@ interface SettingsModalProps {
   onUpdatePaperSettings: (next: PaperDisplaySettings) => void;
 }
 
-const CALIBRATION_CHARS = ['a', 'e', 'i', 'ı', 'x', 'y', 'f', 's', '2', '3'];
+const CALIBRATION_CHARS = Array.from('abcdefghijklmnopqrstuvwxyzçğıöşüABCDEFGHIJKLMNOPQRSTUVWXYZÇĞİÖŞÜ0123456789+-=×÷.,!?()/');
 
 export function SettingsModal({
   open,
@@ -160,19 +160,21 @@ export function SettingsModal({
               {
                 ch: selectedChar,
                 sampleNo,
-                data: { points: strokes },
+                data: { points: strokes.map(line=>line.filter((_,i)=>i===line.length-1||i%Math.max(1,Math.ceil(line.length/60))===0)) },
                 width: 120,
                 height: 160,
                 baseline: 140,
               },
             ]
           : [];
-      if (glyphList.length > 0 || complete) {
-        await onSaveGlyphs(glyphList, complete);
+      const allSamples = [...glyphs, ...glyphList];
+      const fullyCalibrated = complete && CALIBRATION_CHARS.every(ch => [1,2].every(n => allSamples.some(g => g.ch===ch && g.sampleNo===n)));
+      if (glyphList.length || fullyCalibrated) {
+        await onSaveGlyphs(glyphList, fullyCalibrated);
       }
       setStrokes([]);
       if (complete) {
-        setSavedNotice('Calibration completed.');
+        setSavedNotice(fullyCalibrated ? 'Calibration completed.' : 'Partial samples saved; learned characters are available now.');
       } else {
         setSavedNotice(`Saved sample #${sampleNo} for "${selectedChar}".`);
         setSampleNo(sampleNo === 1 ? 2 : 1);
@@ -341,7 +343,7 @@ export function SettingsModal({
                 <p className="text-xs leading-relaxed text-zinc-600">
                   Draw 2 samples per character (<span className="font-mono font-semibold text-[#111111]">ı</span> and{' '}
                   <span className="font-mono font-semibold text-[#111111]">i</span> are stored separately). Until calibration
-                  is complete, margin annotations render in{' '}
+                  is complete, unlearned characters render in{' '}
                   <span className="font-['Caveat'] text-base text-[#6D28D9]">Caveat</span> handwriting font.
                 </p>
               </div>

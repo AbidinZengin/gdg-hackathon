@@ -50,6 +50,17 @@ class HttpBackendBridge:
     def __init__(self, settings: AgentSettings | None = None) -> None:
         self.settings = settings or get_settings()
 
+    def get_glyphs(self, user_id: int) -> list[dict[str, Any]]:
+        try:
+            url = f"{self.settings.backend_internal_url}/api/users/{int(user_id)}/glyphs"
+            req = urllib.request.Request(url, headers={"X-Internal-Token": self.settings.internal_token})
+            with urllib.request.urlopen(req, timeout=3) as resp:
+                data = json.loads(resp.read(2_000_000))
+            return data if isinstance(data, list) else []
+        except (OSError, ValueError):
+            logger.warning("Handwriting calibration unavailable; continuing without reference")
+            return []
+
     def _post(self, path: str, payload: dict[str, Any]) -> Any:
         url = f"{self.settings.backend_internal_url}{path}"
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

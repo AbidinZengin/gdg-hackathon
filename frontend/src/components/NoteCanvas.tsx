@@ -8,6 +8,7 @@ import {
   type AnnotationDto,
   type AnnotationType,
   type DrawingDto,
+  type GlyphDto,
   type DrawingMessage,
   type PageDto,
   type PaperDisplaySettings,
@@ -16,6 +17,7 @@ import {
   type ToolSettings,
 } from '../api/types';
 import { buildFreehandPoints, getSvgPathFromStroke } from '../utils/canvasExport';
+import { PersonalText, suggestionPosition } from './PersonalText';
 import { MathText } from './MathText';
 
 interface NoteCanvasProps {
@@ -27,6 +29,7 @@ interface NoteCanvasProps {
   /** İki parmakla yakınlaştırma (tablet/telefon). Sınırları çağıran taraf uygular. */
   onZoomChange?: (zoom: number) => void;
   useCaveatFont: boolean;
+  glyphs: GlyphDto[];
   onEmitDrawing: (msg: DrawingMessage, recordUndo: boolean) => void;
   onAcceptAnnotation: (ann: AnnotationDto) => void;
   onDismissAnnotation: (ann: AnnotationDto) => void;
@@ -97,6 +100,7 @@ export function NoteCanvas({
   zoom,
   onZoomChange,
   useCaveatFont,
+  glyphs,
   onEmitDrawing,
   onAcceptAnnotation,
   onDismissAnnotation,
@@ -479,6 +483,12 @@ export function NoteCanvas({
           )}
         </svg>
 
+        {/* Live suggestion preview on paper */}
+        {page.annotations.filter(a=>a.type==='SUGGESTION'&&a.status==='VISIBLE').map(a=>{
+          const pos=suggestionPosition(page,a);
+          const size=24*scaledWidth/PAGE_GEOMETRY.WIDTH;
+          return <div key={a.id} className="pointer-events-none absolute text-zinc-500 opacity-60" style={{left:`${pos.x/PAGE_GEOMETRY.WIDTH*100}%`,top:`${pos.y/PAGE_GEOMETRY.HEIGHT*100}%`,width:`${pos.width/PAGE_GEOMETRY.WIDTH*100}%`,fontSize:size}}><PersonalText text={a.text} glyphs={glyphs} size={size}/></div>;
+        })}
         {/* Text Blocks Layer */}
         {page.drawings.map((d) => {
           if (d.type !== 'TEXT' || !isTextData(d.data)) return null;
@@ -524,7 +534,7 @@ export function NoteCanvas({
                   style={{ fontSize: `${fontPx}px`, color: textData.color }}
                   className="cursor-text whitespace-pre-wrap rounded px-1 py-0.5 leading-snug transition hover:bg-zinc-900/4"
                 >
-                  {textData.text}
+                  {textData.handwriting?.length ? <PersonalText text={textData.text} glyphs={textData.handwriting} size={fontPx}/> : textData.text}
                 </div>
               )}
             </div>
@@ -605,7 +615,7 @@ export function NoteCanvas({
                     useCaveatFont ? "font-['Caveat'] text-[19px]" : 'text-xs'
                   }`}
                 >
-                  {ann.text}
+                  {glyphs.length ? <PersonalText text={ann.text} glyphs={glyphs} size={useCaveatFont?19:12}/> : ann.text}
                 </p>
 
                 {ann.latex && (

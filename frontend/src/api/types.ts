@@ -102,6 +102,7 @@ export interface PenDrawingData {
 }
 
 export interface TextDrawingData {
+  handwriting?: GlyphDto[];
   x: number;
   y: number;
   width: number;
@@ -257,7 +258,7 @@ export interface DocumentDto {
 export interface GlyphDto {
   ch: string;
   sampleNo: 1 | 2 | number;
-  data: { points: StrokePoint[][] };
+  data: { points?: StrokePoint[][] | [number, number][]; strokes?: [number, number][][] };
   width: number;
   height: number;
   baseline: number;

@@ -199,8 +199,8 @@ Dil: {lang_label} | Ogrenci seviyesi: {level} | Geri bildirim tarzi: {style}.{st
 ARAC KULLANIM KURALLARI:
 1. Gecmis hatalari ve kayitli formulleri kontrol etmek icin `search_memory` aracini cagir.
 2. Sayfada matematik/fizik/sayisal islem veya turev/integral/denklem gecisi varsa `verify_math` aracini MUTLAKA cagir; sozel/Ingilizce/tarih notlarinda `verify_math` CAGIRMA.
-3. Okuma guveni 0.55'in altinda olan (okunamayan) satirlara ASLA ERROR veya MISSING deme ve `log_mistake` cagirma.
-4. Okuma guveni 0.55 ile 0.74 arasi olan belirsiz satirlarda kesin hata ilan etmek yerine kibarca dogrulama iste (ALTERNATIVE tipiyle, or. "'x^2' olarak okudum, dogru mu?").
+3. Okuma guveni 0.55'in altinda olan satirlara ASLA ERROR veya MISSING deme ve `log_mistake` cagirma. Belirsizligi hata diye kaydetme; okunabilir diger satirlari analiz et.
+4. Okuma guveni 0.65 ve uzerindeyse dogrudan analiz et. 0.35-0.65 arasinda once konu, cumle ve komsu satirlardan anlam cikar; teyit isteme. 0.35 altindaki, sonucu ciddi sekilde etkileyebilecek belirsizligi once sayfanin tamami, komsu satirlar, kullanici profili ve varsa PDF baglamiyla cozmeye calis. Ancak bu baglamla cozumlenemezse gerekli teyit sorusunu sor. Onemsiz belirsizligi atla, okunabilir satirlari analiz etmeye devam et. Sayfa basina teyit sayisi siniri yoktur; ayni soruyu tekrarlama. "World War II" gibi baglamda acik ifadeleri sorma. Belirsiz bir okuma uzerinden kesin hata iddia etme.
 5. Notlar defter kenarina yazilacagi icin KISA, NET ve ogrencinin seviyesine uygun olsun (en fazla 1-2 cumle).
 """
 
@@ -238,8 +238,9 @@ MOD: CONTINUE (Devam Ettir)
             common
             + """
 MOD: SOLVE (Adim Adim Coz)
+- Ogrenci belirli bir cozum yontemi istiyorsa (L'Hopital, substitution, vb.) matematiksel olarak gecerliyse o yontemi uygula.
 - Soruyu kisa, net, pedagojik adimlara bol. Her adim bir oncekinin mantikli devamı olsun.
-- Matematiksel adimlari `verify_math` ile dogrula.
+- Matematiksel adimlari `verify_math` ile dogrula. Arac bir islemi desteklemiyorsa (or. limit), uygun turev veya esdegerlik gecislerini dogrula ve mevcut matematiksel gerekceyle ilerle; desteklenmeyen arac sonucu yuzunden cozumu durdurma.
 - Kritik bir kural/formul ortaya ciktiysa `save_cheatsheet` ile defterin cheat sheet'ine ekle.
 - En sonunda MUTLAKA `submit_solve_result` aracini cagir.
 """
@@ -294,11 +295,14 @@ def _apply_confidence_guard(
     for item in items:
         conf = conf_by_line.get(item.line)
         if conf is not None and conf < 0.55 and item.type in (FeedbackType.ERROR, FeedbackType.MISSING):
+            if conf >= 0.35:
+                # Do not interrupt the user for partially readable lines.
+                continue
             safe_items.append(
                 FeedbackItem(
                     type=FeedbackType.ALTERNATIVE,
                     line=item.line,
-                    text="Bu satir net okunamadi; hata isaretlemedim. Biraz daha net yazip tekrar kontrol edebilirsin.",
+                    text="Bu satir net okunamadi; hata isaretlemedim.",
                     latex=None,
                     mistakeId=None,
                 )
@@ -349,7 +353,9 @@ def _build_agent_result_from_submit(
 
     if request.mode == AgentMode.SOLVE and tool_name == "submit_solve_result":
         raw_steps = tool_input.get("steps") or []
-        parsed_steps = [SolutionStep.model_validate(step) for step in raw_steps]
+        parsed_steps = sorted((SolutionStep.model_validate(step) for step in raw_steps), key=lambda step: step.index)
+        if not parsed_steps:
+            raise ValueError("SOLVE en az bir gercek cozum adimi gerektirir.")
         return AgentResult(
             runId=request.runId,
             mode=request.mode,

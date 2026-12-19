@@ -42,12 +42,17 @@ class NotebookAgentOrchestrator:
 
     def run(self, request: AgentRunRequest) -> AgentResult:
         style_profile = request.userProfile.styleProfile if request.userProfile else None
+        glyphs = []
+        get_glyphs = getattr(self.bridge, "get_glyphs", None)
+        if request.imageBase64 and get_glyphs:
+            glyphs = get_glyphs(request.userId)
         reading, read_ms, read_summary = read_note_image(
             self.llm,
             image_base64=request.imageBase64,
             text_blocks=request.textBlocks,
             pdf_text=request.pdfText,
             style_profile=style_profile,
+            glyphs=glyphs,
         )
         self.bridge.emit_trace(request.runId, "read_handwriting", read_ms, read_summary, ok=True)
         return run_solution_checker(self.llm, self.bridge, request, reading)

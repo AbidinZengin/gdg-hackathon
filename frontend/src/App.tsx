@@ -25,11 +25,12 @@ import type {
   UserDto,
 } from './api/types';
 import { realtime, type WsStatus } from './api/ws';
-import { ConfirmDialog } from './components/ConfirmDialog';
+import { ConfirmDialog } from './components/ConfirmDialog.tsx';
 import { HomeView } from './components/HomeView';
 import { InspectorDrawer } from './components/InspectorDrawer';
 import { LoginView } from './components/LoginView';
 import { ModalInputDialog } from './components/ModalInputDialog';
+import { usedGlyphs, suggestionPosition } from './components/PersonalText';
 import { NotebookWorkspace } from './components/NotebookWorkspace';
 import { ReviewsMistakesView } from './components/ReviewsMistakesView';
 import { SettingsModal } from './components/SettingsModal';
@@ -659,6 +660,11 @@ export default function App() {
             }
           : prev
       );
+      if (activePage && ann.type === 'SUGGESTION' && ann.status === 'VISIBLE') {
+        const pos = suggestionPosition(activePage, ann);
+        handleEmitDrawing({ op:'ADD', id:uuid(), type:'TEXT', deviceId,
+          data:{...pos,text:ann.text,fontSize:24,color:'#111111',handwriting:usedGlyphs(ann.text,glyphs)} },true);
+      }
       pushToast('Suggestion accepted.', 'success');
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Action failed.', 'error');
@@ -950,6 +956,7 @@ export default function App() {
               deviceId={deviceId}
               toolSettings={toolSettings}
               paperSettings={paperSettings}
+              glyphs={glyphs}
               useCaveatFont={!user?.calibratedAt}
               canUndo={undoStack.length > 0}
               canRedo={redoStack.length > 0}

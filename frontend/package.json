@@ -4,10 +4,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "build:nginx": "vite build --outDir ../nginx/html --emptyOutDir",
-    "preview": "vite preview --port 4173 --strictPort"
+    "dev": "vite --config vite.config.ts",
+    "build": "tsc -b && vite build --config vite.config.ts",
+    "build:nginx": "tsc -b && vite build --config vite.config.ts --outDir ../nginx/html --emptyOutDir",
+    "preview": "vite preview --port 4173 --strictPort",
+    "yayinla": "npm run build:nginx"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.1.1",

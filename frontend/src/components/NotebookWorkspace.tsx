@@ -26,6 +26,7 @@ import type {
   AnnotationDto,
   DocumentDto,
   DrawingMessage,
+  GlyphDto,
   NotebookDto,
   PageBackground,
   PageDto,
@@ -47,6 +48,7 @@ interface NotebookWorkspaceProps {
   toolSettings: ToolSettings;
   paperSettings: PaperDisplaySettings;
   useCaveatFont: boolean;
+  glyphs: GlyphDto[];
   canUndo: boolean;
   canRedo: boolean;
   agentRunning: AgentMode | null;
@@ -83,6 +85,7 @@ export function NotebookWorkspace({
   toolSettings,
   paperSettings,
   useCaveatFont,
+  glyphs,
   canUndo,
   canRedo,
   agentRunning,
@@ -319,6 +322,7 @@ export function NotebookWorkspace({
               setZoom(Math.min(1.5, Math.max(0.65, Math.round(z * 100) / 100)))
             }
             useCaveatFont={useCaveatFont}
+            glyphs={glyphs}
             onEmitDrawing={onEmitDrawing}
             onAcceptAnnotation={onAcceptAnnotation}
             onDismissAnnotation={onDismissAnnotation}
