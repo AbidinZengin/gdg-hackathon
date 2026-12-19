@@ -79,6 +79,9 @@ Yeniden adlandırma ve/veya taşıma. Klasörü kendi alt klasörüne taşımak 
 { "moveToRoot": true }
 ```
 
+### `DELETE /api/folders/{id}` → `204`
+**Kalıcı silme.** Klasörün içindeki her şey de silinir: alt klasörler, defterler, sayfalar, çizimler, agent notları, cheat sheet kayıtları, PDF'ler (dosyalarıyla). **Hata kayıtları (Mistake) kalır**: kullanıcı geneli oldukları için sayaçları ve tekrar planları değişmez. Arayüzde onay sorusu çıkarılmalı. Bulunamazsa `404`. Cevap gövdesi yok.
+
 ### `POST /api/notebooks` → `201`
 ```json
 { "userId": 1, "folderId": 3, "title": "KPSS hazırlık", "description": "Ekim sınavı" }
@@ -91,6 +94,9 @@ Yeniden adlandırma ve/veya taşıma. Klasörü kendi alt klasörüne taşımak 
 { "folderId": 2 }
 { "moveToRoot": true }
 ```
+
+### `DELETE /api/notebooks/{id}` → `204`
+**Kalıcı silme.** Defterin sayfaları, çizimleri, agent notları, PDF'leri (dosyalarıyla) ve cheat sheet kayıtları silinir. **Hata kayıtları (Mistake) kalır.** Arayüzde onay sorusu çıkarılmalı. Bulunamazsa `404`.
 
 ---
 
@@ -110,6 +116,9 @@ Boş sayfa ekler (defterin sonuna). Gövde isteğe bağlı.
 ```json
 { "background": "GRID" }
 ```
+
+### `DELETE /api/pages/{id}` → `204`
+**Kalıcı silme.** Sayfa, üzerindeki çizimler ve agent notları silinir. Sonraki sayfaların numaraları kayar (hep 1..N): 2. sayfa silinirse eski 3. sayfa 2 olur. Silmeden sonra sayfa listesini yeniden yükle. Bu sayfayı kaynak gösteren cheat sheet kayıtları kalır, sadece kaynak bağı kopar. Bulunamazsa `404`.
 
 ### `GET /api/pages/{id}`
 Sayfa açılınca tek istekte her şey: görünen çizimler ve görünen agent notları.
@@ -274,6 +283,9 @@ Doğru → sonraki aralık (1 → 3 → 7 → 14 gün → öğrenildi). Yanlış
 ```
 Sayfalar arka planda işlenip defterin sonuna `kind = PDF` olarak eklenir. Bitince `/topic/user/{userId}/memory` bildirimi gelir; sayfa listesini yeniden yükle.
 
+### `DELETE /api/documents/{id}` → `204`
+**Kalıcı silme.** PDF dosyası diskten silinir ve ondan oluşan **sayfalar da silinir** (üzerlerine yazılan çizimler ve agent notlarıyla birlikte). Defterin kalan sayfalarının numaraları 1..N olacak şekilde yeniden dizilir; sayfa listesini yeniden yükle. Bulunamazsa `404`.
+
 ### `GET /api/notebooks/{id}/documents`
 `status`: `UPLOADED`, `EXTRACTING`, `READY`, `FAILED`.
 
@@ -293,6 +305,11 @@ Her karakterden 2 örnek (`sampleNo` 1 ve 2). Aynı karakter/örnek tekrar gelir
   "glyphs": [ { "ch": "ı", "sampleNo": 1, "data": { "points": [[…]] }, "width": 10, "height": 20, "baseline": 18 } ] }
 ```
 `ı` ile `i` ayrı karakterlerdir.
+
+---
+
+## Henüz olmayanlar
+Tek tek cheat sheet kaydı silme/düzenleme ve hata kaydı (Mistake) silme uçları yok; bunlar için karar verilmedi.
 
 ---
 

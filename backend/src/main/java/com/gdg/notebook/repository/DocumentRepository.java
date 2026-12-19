@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
     List<Document> findByNotebookIdOrderByCreatedAtDesc(Long notebookId);
+
+    List<Document> findByNotebookId(Long notebookId);
 }

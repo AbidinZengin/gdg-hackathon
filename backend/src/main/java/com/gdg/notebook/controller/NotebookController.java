@@ -19,12 +19,23 @@ public class NotebookController {
     private final CheatSheetService cheatSheetService;
     private final DocumentService documentService;
 
+    private final DeletionService deletionService;
+
     public NotebookController(LibraryService libraryService, PageService pageService,
-                              CheatSheetService cheatSheetService, DocumentService documentService) {
+                              CheatSheetService cheatSheetService, DocumentService documentService,
+                              DeletionService deletionService) {
         this.libraryService = libraryService;
         this.pageService = pageService;
         this.cheatSheetService = cheatSheetService;
         this.documentService = documentService;
+        this.deletionService = deletionService;
+    }
+
+    /** Defteri (sayfalar, cizimler, PDF'ler, cheat sheet) kalici olarak siler. Hata kayitlari kalir. */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id) {
+        deletionService.deleteNotebook(id);
     }
 
     @PostMapping
