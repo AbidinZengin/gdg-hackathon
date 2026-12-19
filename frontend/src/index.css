@@ -1,189 +1,124 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: "Caveat", cursive;
+
+  --color-desk: #eceef0;
+  --color-sidebar: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f5f6f8;
+  --color-surface-elevated: #ffffff;
+  --color-accent: #111111;
+  --color-accent-hover: #27272a;
+  --color-ink-primary: #111111;
+  --color-ink-secondary: #52525b;
+  --color-ink-muted: #71717a;
+}
 
 :root {
-  color-scheme: dark;
-}
-
-body {
-  background: radial-gradient(circle at 30% 0%, theme("colors.cloth.light"), theme("colors.ground") 60%) fixed
-    theme("colors.ground");
-  font-variant-numeric: lining-nums;
-}
-
-option {
-  background: theme("colors.raised");
-  color: theme("colors.ink.DEFAULT");
-}
-
-/* Giriş kartı ve kaydetme penceresi */
-.panel {
-  background: theme("colors.raised");
-  border: 1px solid theme("colors.line");
-  box-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.8);
-}
-
-/* Çakıl taşı gibi yumuşak ana buton */
-.pebble {
-  color: theme("colors.button.ink");
-  background: linear-gradient(160deg, theme("colors.button.light"), theme("colors.button.dark"));
-  box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.8), 0 6px 14px -5px rgb(0 0 0 / 0.7);
-}
-/* Check: tek vurgu renginde */
-.pebble-accent {
-  background: theme("colors.accent");
-}
-.pebble:hover {
-  filter: brightness(1.08);
-}
-
-:focus-visible {
-  outline: 2px solid theme("colors.accent");
-  outline-offset: 2px;
+  color-scheme: light;
+  --border-subtle: rgba(17, 17, 17, 0.07);
+  --border-strong: rgba(17, 17, 17, 0.14);
+  --accent-soft: rgba(17, 17, 17, 0.06);
+  --accent-border: rgba(17, 17, 17, 0.18);
 }
 
 * {
-  scrollbar-width: thin;
-  scrollbar-color: theme("colors.line") transparent;
+  box-sizing: border-box;
 }
 
-/* Sol kumaş + sağ defteri saran tek büyük panel */
-.shell {
-  background: theme("colors.ground");
-  box-shadow: 0 0 0 1px theme("colors.line"), 0 14px 34px -16px rgb(0 0 0 / 0.9);
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background-color: #eceef0;
+  color: #111111;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Zeminin üstünde duran kâğıt */
-.page-sheet {
-  border-radius: 12px;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.09), 0 18px 40px -18px rgb(0 0 0 / 0.9), 0 3px 10px rgb(0 0 0 / 0.35);
-}
-.paper-grain {
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .9 0 0 0 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
-  opacity: 0.07;
+/* Subtle architectural grid for hero card */
+.hero-hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
-/* Ajan sayfayı incelerken yukarıdan aşağı geçen ışık; duruşu sayfanın dışında */
-.scan-light {
-  height: 34%;
-  background: linear-gradient(
-    transparent,
-    theme("colors.accent / 0.08") 35%,
-    theme("colors.accent / 0.3") 92%,
-    theme("colors.accent / 0.55") 99%,
-    transparent
-  );
-  transform: translateY(-101%);
-  animation: scan-light 3.4s linear infinite;
-  will-change: transform, opacity;
-}
-@keyframes scan-light {
-  0% {
-    transform: translateY(-101%);
-    opacity: 0;
-  }
-  12%,
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(295%);
-    opacity: 0;
-  }
+/* Crisp custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-/* Yeni gelen not: kart belirir, yazısı soldan sağa açılır */
-.note-in {
-  animation: panel-in 200ms ease-out backwards;
-}
-.note-write {
-  animation: note-write 700ms cubic-bezier(0.4, 0, 0.5, 1) backwards;
-}
-@keyframes note-write {
-  from {
-    clip-path: inset(-6px 100% -6px 0);
-  }
-  to {
-    clip-path: inset(-6px -12px -6px 0);
-  }
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.drape-shadow {
-  filter: drop-shadow(1px 4px 7px rgb(0 0 0 / 0.5));
+::-webkit-scrollbar-thumb {
+  background: rgba(17, 17, 17, 0.14);
+  border-radius: 9999px;
 }
 
-/* Defterin ve kumaşın üstünde yüzen kart */
-.float-card {
-  background: theme("colors.raised");
-  border: 1px solid theme("colors.line");
-  box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.75);
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 17, 17, 0.26);
 }
 
-.panel-in {
-  animation: panel-in 180ms ease-out;
-}
-@keyframes panel-in {
-  from {
-    opacity: 0;
-  }
-}
-
-/* translate, Tailwind'in transform'uyla ortalanan kutuları kaydırmaz */
-.pop-in {
-  animation: pop-in 170ms ease-out;
-}
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
+/* Subtle monochrome slider styling */
+input[type="range"].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(17, 17, 17, 0.12);
+  outline: none;
 }
 
-.drawer-in {
-  animation: drawer-in 200ms ease-out;
-}
-@keyframes drawer-in {
-  from {
-    translate: -32px 0;
-  }
-}
-
-/* Hafif basma tepkisi */
-button:not(:disabled) {
-  transition: color 150ms, background-color 150ms, border-color 150ms, opacity 150ms, filter 150ms, scale 120ms ease-out;
-}
-button:not(:disabled):active {
-  scale: 0.96;
+input[type="range"].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #111111;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
+input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  ::before,
-  ::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  button:not(:disabled):active {
-    scale: none;
-  }
+input[type="range"].studio-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #111111;
+  border: 2px solid #ffffff;
+  cursor: pointer;
 }
 
-/* Kayan liste, alttaki kartın ve + düğmesinin altına sönerek girer */
-.fade-bottom {
-  mask-image: linear-gradient(#000 calc(100% - 48px), transparent calc(100% - 12px));
+/* KaTeX refinement */
+.katex {
+  font-size: 1.02em;
 }
 
-.pebble-shape {
-  border-radius: 58% 42% 52% 48% / 50% 58% 42% 50%;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-canvas.drawing-surface {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
+/* Tactile dot canvas desk */
+.desk-pattern {
+  background-color: #eceef0;
+  background-image: radial-gradient(rgba(17, 17, 17, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
