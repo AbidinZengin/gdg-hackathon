@@ -47,6 +47,7 @@ public class HttpAgentOrchestrator implements AgentOrchestrator {
         this.internalToken = internalToken;
         this.requestTimeout = Duration.ofSeconds(Math.max(15L, timeoutSeconds));
         this.http = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
     }
