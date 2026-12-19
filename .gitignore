@@ -29,3 +29,7 @@ pgdata/
 Thumbs.db
 .idea/
 .vscode/
+
+# Java / Maven
+target/
+*.class

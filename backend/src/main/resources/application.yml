@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: notebook-backend
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:notebook}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+    username: ${DB_USER:notebook}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Hackathon icin: tablolar entity'lerden otomatik olusur/guncellenir.
+      ddl-auto: update
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+app:
+  agent:
+    # true: AI paketi hazir olana kadar MockAgentOrchestrator calisir. Canlida false olmali.
+    mock: true
+  cors:
+    allowed-origins: http://localhost:5173
+  review:
+    # DAYS: gercek kullanim, MINUTES: demo (Leitner araliklari dakika olur)
+    unit: DAYS
+    poll-ms: 30000

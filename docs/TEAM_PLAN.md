@@ -31,11 +31,11 @@ Tablet ve bilgisayarda canlı senkronize çalışan bir el yazısı defteri. Age
 
 ### 4.1 Teknoloji yığını
 - **Backend:** Java 21, Spring Boot 3 (Web, WebSocket/STOMP, Data JPA, Scheduling)
-- **Veritabanı:** PostgreSQL
+- **Veritabanı:** MySQL 8.4 (utf8mb4)
 - **AI:** Anthropic Java SDK (`com.anthropic:anthropic-java`), model `claude-opus-5-5`
 - **Matematik doğrulama:** Symja (Java CAS). Yedek plan: küçük bir SymPy servisi.
 - **Frontend:** React + Vite, HTML5 Canvas, `@stomp/stompjs`, Caveat fontu
-- **Deploy:** Docker Compose (nginx + backend + postgres) → `http://group5.gdgoncampusyu.com`
+- **Deploy:** Docker Compose (nginx + backend + mysql) → `http://group5.gdgoncampusyu.com`
 
 ### 4.2 Agent modları
 | Mod | Girdi | Çıktı |
@@ -82,10 +82,10 @@ Tablet ve bilgisayarda canlı senkronize çalışan bir el yazısı defteri. Age
 ### 4.6 Veritabanı tabloları
 ```
 users          (id, name, email)
-profiles       (user_id, preferences JSONB)          -- özet / püf nokta / örnek soru, seviye
+profiles       (user_id, preferences JSON)           -- özet / püf nokta / örnek soru, seviye
 courses        (id, user_id, name)
-pages          (id, course_id, strokes JSONB, updated_at)
-cheatsheet     (id, course_id, kind, title, content, latex, source_page_id, updated_at)
+pages          (id, course_id, strokes JSON, updated_at)
+cheatsheet_items (id, course_id, kind, title, content, latex, source_page_id, updated_at)
                -- kind: FORMULA | CONCEPT | HIGHLIGHT | TIP
 mistakes       (id, course_id, kind, concept, root_cause, count, severity, assisted, last_seen)
                -- kind: ERROR | MISSING ; assisted = SOLVE ile mi bitirildi
@@ -127,7 +127,7 @@ interface AgentOrchestrator {
 
 ### Kişi B: Backend ve veritabanı (`api`, `ws`, `persistence`, `scheduler` paketleri)
 **Sorumluluk:** Veri, iletişim ve sunucu.
-- Spring Boot iskeleti, PostgreSQL, JPA entity'leri (4.6), seed verisi (demo kullanıcısı Ayşe: 3 ders, 2–3 cheat sheet kaydı, 1 adet "iç türevi unutma" hatası)
+- Spring Boot iskeleti, MySQL, JPA entity'leri (4.6), seed verisi (demo kullanıcısı Ayşe: 3 ders, 2–3 cheat sheet kaydı, 1 adet "iç türevi unutma" hatası)
 - REST uçları (4.3), STOMP odası ve yayınları (4.4)
 - `MemoryPort` gerçek uygulaması (arama, upsert, `count++`, önem hesabı: `count × temel kavram ağırlığı`)
 - `TraceSink` → `agent_logs` tablosu + `/trace` yayını
